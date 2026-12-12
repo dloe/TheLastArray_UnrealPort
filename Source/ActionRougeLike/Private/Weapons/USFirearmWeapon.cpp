@@ -5,6 +5,7 @@
 
 #include "Weapons/USFirearmWeapon.h"
 #include "Kismet/GameplayStatics.h"
+#include "Player/SCharacter.h"
 
 bool USFirearmWeapon::CanBeReloaded()
 {
@@ -24,16 +25,19 @@ void USFirearmWeapon::PerformReloadStats()
 	}
 }
 
-void USFirearmWeapon::PerformAttack(AActor* Instigator, USAction_WeaponAttack* OwningAttackAction)
+bool USFirearmWeapon::PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction)
 {
+	bool successfulAttack = false;
+
+	//TODO: make all functions give return status
 	PlayAnimation(Instigator, AttackAnim);
-	SpawnProjectile(Instigator);
+	successfulAttack &= SpawnProjectile(Instigator, AimPoint);
 	SpawnCasing(Instigator);
 	PlayMuzzleFx(Instigator);
 
 	CurrentMagazineSize--;
 
-	if(Instigator->HasAuthority()) {
+	if (Instigator->HasAuthority()) {
 		FTimerHandle TimerHandle_AttackAnimDelay;
 		FTimerDelegate DelegateAnimationDelay;
 		DelegateAnimationDelay.BindUFunction(OwningAttackAction, "OnWeaponAttackFinished", Instigator);
@@ -42,6 +46,7 @@ void USFirearmWeapon::PerformAttack(AActor* Instigator, USAction_WeaponAttack* O
 	else {
 		UE_LOG(LogTemp, Warning, TEXT("PerformAttack: Instigator doesnt have authority. Instigator issue... [Class: %s]"), *GetNameSafe(Instigator));
 	}
+	return successfulAttack;
 }
 
 /// <summary>
@@ -84,95 +89,85 @@ bool USFirearmWeapon::CanAttackWithWeapon()
 	return CanFireWeapon;
 }
 
-void USFirearmWeapon::SpawnProjectile(AActor* Instigator)
+/// <summary>
+/// This is Player compatible spawn projectile
+/// </summary>
+/// <param name="Instigator"></param>
+/// <param name="AimPoint"></param>
+bool USFirearmWeapon::SpawnProjectile(AActor* Instigator, const FVector& AimPoint)
 {
-	if (ensureAlways(WeaponProjectile))
+	bool status = false;
+	//use weapons projectiles name instead of 'muzzle'
+	UStaticMeshComponent* WeaponMesh = GetItemStaticMesh();
+	if (!WeaponMesh || !WeaponProjectile)
 	{
-		//use weapons projectiles name instead of 'muzzle'
-		UStaticMeshComponent* EquipedWeaponStaticMesh = GetItemStaticMesh();
-		const FVector HandLocation = EquipedWeaponStaticMesh->GetSocketLocation(WeaponMuzzleSocketName);
-
-		//EPSCPoolMethod PoolingMethod; //defaults to none
-		//attach location can be KeepWorldPosition or KeepRelativeOffset
-		// scale shouldn't be needed if we use keepworldposition
-
-		//have particle effect in players hand when shooting projectile
-		//should be where our hand socket is, where the projectile spawns in
-		// cast root component as a scene component?
-		//UParticleSystem* EmitterTemplate, USceneComponent* AttachToComponent, FName AttachPointName, FVector Location, FRotator Rotation, FVector Scale, EAttachLocation::Type LocationType, bool bAutoDestroy, EPSCPoolMethod PoolingMethod, bool bAutoActivateSystem
-		// instructor used CastSpellVFX, GetMesh,HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget
-		//UGameplayStatics::SpawnEmitterAttached(CastSpellVFX, GetMesh(), HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget);
-		//UGameplayStatics::SpawnEmitterAttached(CastSpellVFX, GetMesh(), HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true, EPSCPoolMethod::None, true);
-		//UGameplayStatics::SpawnEmitterAttached(CastSpellVFX, GetMesh(), HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget);
-		//spawn particle effect from hand socket on mesh
-
-		/*UGameplayStatics::SpawnEmitterAttached(
-			CastingEffects,
-			EquipedWeaponStaticMesh,
-			WeaponMuzzleSocketName,
-			FVector::ZeroVector,
-			FRotator::ZeroRotator,
-			EAttachLocation::SnapToTarget
-		);*/
-
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		APawn* PawnInstigator = Cast<APawn>(Instigator);
-		SpawnParams.Instigator = PawnInstigator;
-
-
-		FCollisionShape Shape;
-		Shape.SetSphere(20.0f);
-
-		FCollisionQueryParams Params;
-		Params.AddIgnoredActor(Instigator);
-
-		FCollisionObjectQueryParams ObjectQueryParams;
-		ObjectQueryParams.AddObjectTypesToQuery(ECC_WorldDynamic);
-		ObjectQueryParams.AddObjectTypesToQuery(ECC_WorldStatic);
-		ObjectQueryParams.AddObjectTypesToQuery(ECC_Pawn);
-
-
-		//for trace
-		float basicTraceRange = 5000;
-
-		//the crosshair is at the forward vector of camera so might as well just use that
-		FVector TraceStart = PawnInstigator->GetPawnViewLocation();//CameraComp->GetComponentLocation();
-
-		//endpoint far into the look at distance (not to far, still somewhat towards crosshair on a miss)
-		FVector TraceEnd = TraceStart + (PawnInstigator->GetControlRotation().Vector() * basicTraceRange);
-
-		FHitResult hitCam;
-		//if we dont hit anything just use the end of the trace line
-		FVector projectileEndLocale = TraceEnd;
-		//if(GetWorld()->LineTraceSingleByObjectType(hitCam, TraceStart, TraceEnd, ObjectQueryParams))
-		//line up hand with where we are aiming for accuracy on spawning of our magic fireball
-		if (GetWorld()->SweepSingleByObjectType(hitCam, TraceStart, TraceEnd, FQuat::Identity, ObjectQueryParams, Shape, Params))
-		{
-			//if we got a hit, then we now have a start (handlocation), and end point (hitCam.ImpactPoint)
-			projectileEndLocale = hitCam.ImpactPoint;
-		}
-
-		//OLD - rotation is looking at that point we now have
-		//FRotator ProjectileSpawnRotation = UKismetMathLibrary::FindLookAtRotation(HandLocation, projectileEndLocale);
-
-		//more accurate version
-		FRotator ProjRotation = FRotationMatrix::MakeFromX(projectileEndLocale - HandLocation).Rotator();
-
-		//replaced GetControlRotation with our new target rotation
-		const FTransform SpawnTM = FTransform(ProjRotation, HandLocation);
-		AActor* T = GetWorld()->SpawnActor<AActor>(WeaponProjectile, SpawnTM, SpawnParams);
-
-		if (PawnInstigator) {
-			PawnInstigator->MakeNoise(
-				Loudness,
-				PawnInstigator,
-				PawnInstigator->GetActorLocation(),
-				MaxRange,
-				TEXT("Weapon Attack Sound")
-			);
-		}
+		return status;
 	}
+
+	const FVector MuzzleLocation = WeaponMesh->GetSocketLocation(WeaponMuzzleSocketName);
+
+	//EPSCPoolMethod PoolingMethod; //defaults to none
+	//attach location can be KeepWorldPosition or KeepRelativeOffset
+	// scale shouldn't be needed if we use keepworldposition
+
+	//have particle effect in players hand when shooting projectile
+	//should be where our hand socket is, where the projectile spawns in
+	// cast root component as a scene component?
+	//UParticleSystem* EmitterTemplate, USceneComponent* AttachToComponent, FName AttachPointName, FVector Location, FRotator Rotation, FVector Scale, EAttachLocation::Type LocationType, bool bAutoDestroy, EPSCPoolMethod PoolingMethod, bool bAutoActivateSystem
+	// instructor used CastSpellVFX, GetMesh,HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget
+	//UGameplayStatics::SpawnEmitterAttached(CastSpellVFX, GetMesh(), HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget);
+	//UGameplayStatics::SpawnEmitterAttached(CastSpellVFX, GetMesh(), HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true, EPSCPoolMethod::None, true);
+	//UGameplayStatics::SpawnEmitterAttached(CastSpellVFX, GetMesh(), HandSocketName, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget);
+	//spawn particle effect from hand socket on mesh
+
+	/*UGameplayStatics::SpawnEmitterAttached(
+		CastingEffects,
+		EquipedWeaponStaticMesh,
+		WeaponMuzzleSocketName,
+		FVector::ZeroVector,
+		FRotator::ZeroRotator,
+		EAttachLocation::SnapToTarget
+	);*/
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APawn* PawnInstigator = Cast<APawn>(Instigator);
+	SpawnParams.Instigator = PawnInstigator;
+
+	FRotator ProjRotation;
+	//if player ran
+	if (ASCharacter* Character = Cast<ASCharacter>(Instigator))
+	{
+		ProjRotation = FRotationMatrix::MakeFromX(AimPoint - MuzzleLocation).Rotator();
+	}
+	else {
+		//this is AI ran not player
+
+		FVector Direction = AimPoint - MuzzleLocation;
+		//turn it into a rotation
+		//we should have a little bit or random offset (aka weapon spread), less accurate
+		ProjRotation = Direction.Rotation();
+	}
+
+	// See FSTateTreeTask_WAttackRanged.cpp for reference on how to implement bullet spread for AI
+	ProjRotation.Pitch += FMath::RandRange(0.0f, MaxBulletSpread);
+	ProjRotation.Yaw += FMath::RandRange(0.0f, MaxBulletSpread);
+
+	const FTransform SpawnTM = FTransform(ProjRotation, MuzzleLocation);
+	//replaced GetControlRotation with our new target rotation
+	AActor* T = GetWorld()->SpawnActor<AActor>(WeaponProjectile, SpawnTM, SpawnParams);
+
+	if (PawnInstigator) {
+		PawnInstigator->MakeNoise(
+			Loudness,
+			PawnInstigator,
+			PawnInstigator->GetActorLocation(),
+			MaxRange,
+			TEXT("Weapon Attack Sound")
+		);
+	}
+	
+	return true;
 }
 
 void USFirearmWeapon::SpawnCasing(AActor* Instigator)

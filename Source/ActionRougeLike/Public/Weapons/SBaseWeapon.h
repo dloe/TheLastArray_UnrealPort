@@ -53,7 +53,7 @@ public:
 
 	//actions tell weapon to perform weapon specific behavior
 	UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	virtual void PerformAttack(AActor* Instigator, USAction_WeaponAttack* OwningAttackAction);
+	virtual bool PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction);
 
 	UFUNCTION(BlueprintCallable, Category = "Reload Behavior")
 	virtual void PerformReload(AActor* Instigator, USAction_WeaponReload* OwningReloadAction);
@@ -88,8 +88,8 @@ public:
 	int TotalAmmoReserves;
 
 	//bullet spread
-	UPROPERTY(EditAnywhere, Category = "Weapon Stats")
-	float MaxBulletSpread;
+	/*UPROPERTY(EditAnywhere, Category = "Weapon Stats")
+	float MaxBulletSpread;*/
 
 	UPROPERTY(EditAnywhere, Category = "Weapon Stats")
 	float ShootDelay;
@@ -121,9 +121,6 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Effects")
 	UParticleSystem* CastingEffects;
 
-	//UPROPERTY(EditDefaultsOnly, Category = "Weapon Properties")
-	//FName WeaponMuzzleSocketName;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound Sense")
 	float Loudness = 2.f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Sound Sense")
@@ -135,17 +132,10 @@ protected:
 	// ---------------------------------
 	// -------- Helper Functions -------
 	// ---------------------------------
-	/*UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	void OLD_SpawnProjectile(AActor* Instigator);*/
 
 	UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
 	void PlayAnimation(AActor* Instigator, UAnimMontage* AnimToPlay);
 
-	/*UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	void OLD_SpawnCasing(AActor* Instigator);
-
-	UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	void OLD_PlayMuzzleFx(AActor* Instigator);*/
 
 	// ---------------------------------
 	// -- Internal state / variables --

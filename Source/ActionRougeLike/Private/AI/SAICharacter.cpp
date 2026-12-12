@@ -48,6 +48,31 @@ FGenericTeamId ASAICharacter::GetGenericTeamId() const
     return FGenericTeamId(static_cast<uint8>(AffiliateTeam));
 }
 
+/// <summary>
+/// AI's attack behavior
+/// </summary>
+/// <returns>Result of if behavior was successful</returns>
+bool ASAICharacter::PrimaryAttack()
+{
+    bool result = true;
+    if (CurrentWeapon->CanAttackWithWeapon())
+    {
+        ActionComp->StartActionByName(this, "WeaponAttack");
+    }
+    else {
+        // else reload if we can reload
+        if (CurrentWeapon->CanBeReloaded())
+        {
+            ActionComp->StartActionByName(this, "WeaponReload");
+        }
+        else {                                                             // else we got no ammo boi
+            UE_LOG(LogTemp, Log, TEXT("Out of ammo!"));                    // give feedback to player that weapon cant be used
+            result = false;
+        }
+    }
+    return result;
+}
+
 void ASAICharacter::BeginPlay()
 {
     Super::BeginPlay();
@@ -62,11 +87,15 @@ void ASAICharacter::BeginPlay()
         }
     }
 
+    //load inventory and current weapon
 
+    
     ASAIController* AIC = Cast<ASAIController>(GetController());
     if (AIC) {
+        // # @OBSOLETE: moving away from BB and BT to ST
+
         //don't even need to null check this since we know for a fact this is valid. Cannot be null
-        AIC->GetBlackboardComponent()->SetValueAsFloat("RotateInPlaceSpeed", RotationSpeed);
+/*        AIC->GetBlackboardComponent()->SetValueAsFloat("RotateInPlaceSpeed", RotationSpeed);
         AIC->AffiliateTeamAIC = AffiliateTeam;
 
         //set current weapon stats
@@ -76,9 +105,11 @@ void ASAICharacter::BeginPlay()
         AIC->GetBlackboardComponent()->SetValueAsFloat("MaxBulletSpread", MaxBulletSpread);
         AIC->GetBlackboardComponent()->SetValueAsFloat("AttackRange", AttackRange);
         AIC->GetBlackboardComponent()->SetValueAsFloat("ShootDelay", ShootDelay);
-        AIC->GetBlackboardComponent()->SetValueAsFloat("DistanceToPlayerQueryDistanceMin", ShootDelay);
+        AIC->GetBlackboardComponent()->SetValueAsFloat("DistanceToPlayerQueryDistanceMin", ShootDelay); */
 
     }
+
+
 }
 
 void ASAICharacter::PostInitializeComponents()
@@ -239,3 +270,5 @@ void ASAICharacter::MulticastPawnSeenFeedback_Implementation()
      }
     //}
 }
+
+

@@ -13,6 +13,7 @@
 #include "AI/SAICharacter.h"
 #include "Engine/World.h"
 #include "Animations/SAnimInstance.h"
+#include "AI/SAIController.h"
 
 /// <summary>
 /// Attack Action Behavior from equipped weapon stored in inventory
@@ -82,7 +83,69 @@ void USAction_WeaponAttack::AttackDelay_Elasped(AActor* Instigator)
 		return;
 	}
 
-	CurrentEquippedWeapon->PerformAttack(Instigator, this);
+	ASCharacter* Character = Cast<ASCharacter>(Instigator);
+	FRotator AimRotator = FRotator::ZeroRotator;
+	FVector AimPoint = FVector::ZeroVector;
+
+	//player related configuration
+	if (Character)
+	{
+		
+		//for trace
+		float basicTraceRange = 5000;
+
+		FCollisionShape Shape;
+		Shape.SetSphere(20.0f);
+
+		FCollisionQueryParams Params;
+		Params.AddIgnoredActor(Instigator);
+
+		FCollisionObjectQueryParams ObjectQueryParams;
+		ObjectQueryParams.AddObjectTypesToQuery(ECC_WorldDynamic);
+		ObjectQueryParams.AddObjectTypesToQuery(ECC_WorldStatic);
+		ObjectQueryParams.AddObjectTypesToQuery(ECC_Pawn);
+
+		APawn* PawnInstigator = Cast<APawn>(Instigator);
+
+		//the crosshair is at the forward vector of camera so might as well just use that
+		FVector TraceStart = PawnInstigator->GetPawnViewLocation();//CameraComp->GetComponentLocation();
+
+		//endpoint far into the look at distance (not to far, still somewhat towards crosshair on a miss)
+		FVector TraceEnd = TraceStart + (PawnInstigator->GetControlRotation().Vector() * basicTraceRange);
+
+		FHitResult hitCam;
+		//if we don't hit anything just use the end of the trace line
+		FVector projectileEndLocale = TraceEnd;
+		//if(GetWorld()->LineTraceSingleByObjectType(hitCam, TraceStart, TraceEnd, ObjectQueryParams))
+		//line up hand with where we are aiming for accuracy on spawning of our magic fireball
+		if (GetWorld()->SweepSingleByObjectType(hitCam, TraceStart, TraceEnd, FQuat::Identity, ObjectQueryParams, Shape, Params))
+		{
+			//if we got a hit, then we now have a start (handlocation), and end point (hitCam.ImpactPoint)
+			projectileEndLocale = hitCam.ImpactPoint;
+		}
+
+		//more accurate version
+		//FRotator ProjRotation = FRotationMatrix::MakeFromX(projectileEndLocale - MuzzleLocation).Rotator();
+		AimPoint = projectileEndLocale;
+	}
+
+	ASAICharacter* AI = Cast<ASAICharacter>(Instigator);
+	if (AI)
+	{
+		ASAIController* AIController = Cast<ASAIController>(AI->GetController());
+		if (AIController && AIController->TargetActor)
+		{
+			AimPoint = AIController->TargetActor->GetActorLocation();
+		}
+		else {
+			UE_LOG(LogTemp, Error, TEXT("WeaponAttackAction: No TargetActor found... [Class: %s]"), *GetNameSafe(Instigator));
+		}
+	}
+	else {
+		UE_LOG(LogTemp, Error, TEXT("WeaponAttackAction: No ASAICharacter found... [Class: %s]"), *GetNameSafe(Instigator));
+	}
+
+	CurrentEquippedWeapon->PerformAttack(Instigator, AimPoint, this);
 	
 
 }

@@ -23,6 +23,23 @@ class UUserWidget;
 class USWorldUserWidget;
 class USActionComponent;
 
+
+
+
+// AICharacter does not have an inventory for now, just has a currentweapon
+// task only needs to call attack 
+//ai character will be middleman
+// very similar behavior to SBTask_RangedATtack
+//weapon data is stored not on the character but on the weapon class itself (Firearm weapon)
+// call attack super class, which calls the actual specific attack behavior
+
+// TODO:
+// 1. Clean up weapon storage
+// 2. Weapon setup on spawn
+// 3. basic inventory default weapon for AI
+// 4. reload?
+// 5. use action system like player does
+
 /// <summary>
 /// Seperation between AICharacter and AIController
 /// Controller: handles perception, decision logic, team, BB and BT
@@ -50,6 +67,13 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "AI Behavior Stats")
 	FEnemyInfo EnemyStatInfo;
+	
+	UPROPERTY(EditAnywhere, Category = "Affiliation")
+	EFactionTeam AffiliateTeam = EFactionTeam::EEnemyFaction;
+
+	//TODO: Deprecated
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Patrol")
+	AActor* PatrolPath_BP;
 
 	// ---------------------------------
 	// ------- Public Functions --------
@@ -67,12 +91,11 @@ public:
 
 	virtual FGenericTeamId GetGenericTeamId() const override;
 
-	UPROPERTY(EditAnywhere, Category = "Affiliation")
-	EFactionTeam AffiliateTeam = EFactionTeam::EEnemyFaction;
+	UFUNCTION()
+	bool PrimaryAttack();
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Patrol")
-	AActor* PatrolPath_BP;
-	
+
+
 protected:
 	
 	// ---------------------------------
@@ -132,8 +155,6 @@ protected:
 #if WITH_EDITOR
 	virtual void CheckForErrors() override;
 #endif
-
-	
 
 	UFUNCTION()
 	void OnHealthChanged(AActor* InstigatorActor, USAttributeComponent* OwningComp, float NewHealth, float Delta);

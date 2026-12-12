@@ -26,7 +26,7 @@ public:
 
 	virtual void PerformReloadStats();
 
-	virtual void PerformAttack(AActor* Instigator, USAction_WeaponAttack* OwningAttackAction);
+	virtual bool PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction);
 
 	virtual void PerformReload(AActor* Instigator, USAction_WeaponReload* OwningReloadAction);
 
@@ -64,13 +64,16 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon Properties")
 	FName WeaponMuzzleSocketName;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon Properties")
+	float MaxBulletSpread;
+
 protected:
 
 	// ---------------------------------
 	// -------- Helper Functions -------
 	// ---------------------------------
 	UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	void SpawnProjectile(AActor* Instigator);
+	bool SpawnProjectile(AActor* Instigator, const FVector& AimPoint);
 
 	//UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
 	//void PlayAttackAnimation(AActor* Instigator);

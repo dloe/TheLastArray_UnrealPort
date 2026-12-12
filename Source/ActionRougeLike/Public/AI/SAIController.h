@@ -62,6 +62,9 @@ class ACTIONROUGELIKE_API ASAIController : public AAIController
 	UPROPERTY(EditAnywhere, Category = "Functional Testing")
 	bool TestDisableBrain = false;
 
+	UPROPERTY(EditAnywhere, Category = "Functional Testing")
+	AActor* TargetActor;
+
 protected:
 
 	// ---------------------------------

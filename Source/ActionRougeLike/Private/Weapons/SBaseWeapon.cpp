@@ -83,11 +83,11 @@ bool USBaseWeapon::CanAttackWithWeapon()
 /// Moved the attack behavior from the action to be called directly here
 /// </summary>
 /// <param name="Instigator"></param>
-void USBaseWeapon::PerformAttack(AActor* Instigator, USAction_WeaponAttack* OwningAttackAction)
+bool USBaseWeapon::PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction)
 {
 	PlayAnimation(Instigator, AttackAnim);
 
-	
+	return true;
 }
 
 
