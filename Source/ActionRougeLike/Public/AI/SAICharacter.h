@@ -92,7 +92,7 @@ public:
 	virtual FGenericTeamId GetGenericTeamId() const override;
 
 	UFUNCTION()
-	bool PrimaryAttack();
+	bool PrimaryAttack(AActor* TargetActor);
 
 
 
@@ -129,15 +129,18 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Components")
 	float DeathReward;
 
+	//TODO; Move this to weapon
 	UPROPERTY(EditDefaultsOnly, Category = "Attack Stats")
 	float MaxBulletSpread = 6;
 
+	//TODO: is this weapon or AI difficulty related?
 	UPROPERTY(EditAnywhere, Category = "Weapon Stats")
 	float ShootDelay = 2;
 
 	UPROPERTY(EditAnywhere, Category = "Weapon Stats")
 	float AttackRange = 2000.f;
 
+	//could also depend on weapon they use too
 	UPROPERTY(EditAnywhere, Category = "AI Stats")
 	float DistanceToPlayerEngagement = 500.f;
 

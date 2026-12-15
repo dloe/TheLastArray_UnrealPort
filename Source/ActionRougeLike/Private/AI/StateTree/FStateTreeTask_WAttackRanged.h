@@ -6,8 +6,8 @@
 #include "StateTreeExecutionContext.h"
 #include "StateTreePropertyBindings.h"
 #include "StateTreeTaskBase.h"
-#include "AIController.h"
 #include "Weapons/SBaseWeapon.h"
+#include "AI/SAIController.h"
 #include "FStateTreeTask_WAttackRanged.generated.h"
 
 USTRUCT(BlueprintType)
@@ -21,7 +21,7 @@ struct FST_WeaponAttackInstanceData
 
     //redundant? might keep for readability purposes since all BP and cpp classes have this
     UPROPERTY(EditAnywhere, Category = "Context", meta = (Context))
-    TObjectPtr<AAIController> AIController;
+    TObjectPtr<ASAIController> AIController;
 
     // who are we targetting with our attack?
     UPROPERTY(EditAnywhere, Category = "Context", meta = (Context))

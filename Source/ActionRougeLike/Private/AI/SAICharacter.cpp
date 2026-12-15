@@ -52,8 +52,17 @@ FGenericTeamId ASAICharacter::GetGenericTeamId() const
 /// AI's attack behavior
 /// </summary>
 /// <returns>Result of if behavior was successful</returns>
-bool ASAICharacter::PrimaryAttack()
+bool ASAICharacter::PrimaryAttack(AActor* TargetActor = nullptr)
 {
+	if (TargetActor)
+	{
+		ASAIController* AIController = Cast<ASAIController>(GetController());
+		if (AIController)
+		{
+			AIController->SetTargetActor(TargetActor);
+		}
+	}
+
     bool result = true;
     if (CurrentWeapon->CanAttackWithWeapon())
     {

@@ -8,9 +8,7 @@
 AAIC_NPC_Ranged::AAIC_NPC_Ranged()
 {
 	StateTreeAI = CreateDefaultSubobject<UStateTreeAIComponent>("StateTreeAI");
-	AIPerceptionComp_Primary = CreateDefaultSubobject<UAIPerceptionComponent>("AIPerceptionComp_Primary");
-	AIPerceptionComp_Proximity = CreateDefaultSubobject<UAIPerceptionComponent>("AIPerceptionComp_Proximity");
-	AIPerceptionComp_SecondaryComp = CreateDefaultSubobject<UAIPerceptionComponent>("AIPerceptionComp_SecondaryComp");
+
 }
 
 void AAIC_NPC_Ranged::OnPossess(APawn* InPawn)

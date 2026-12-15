@@ -36,17 +36,7 @@ class ACTIONROUGELIKE_API AAIC_NPC_Ranged : public AMetaxisAIController
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
 	UStateTreeAIComponent* StateTreeAI;
 	
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
-	UAIPerceptionComponent* AIPerceptionComp_Primary;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
-	UAIPerceptionComponent* AIPerceptionComp_Proximity;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Components")
-	UAIPerceptionComponent* AIPerceptionComp_SecondaryComp;
-
-	//HearingStreakManagerComp - eventually
-	//UPROPERTY(VisibleAnywhere, Category = "Components")
 
 	private:
 	// ---------------------------------

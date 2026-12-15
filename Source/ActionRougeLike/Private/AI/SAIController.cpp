@@ -26,10 +26,10 @@ void ASAIController::BeginPlay()
 {
     Super::BeginPlay();
 
-    if (ensureMsgf(BehaviorTree, TEXT("Behavior Tree is Null PTR - Please Assign BehaviorTree in your AI Controller...")))
-    {
-        RunBehaviorTree(BehaviorTree);
-    }
+	/* if (ensureMsgf(BehaviorTree, TEXT("Behavior Tree is Null PTR - Please Assign BehaviorTree in your AI Controller...")))
+	 {
+		 RunBehaviorTree(BehaviorTree);
+	 }*/
 
     
     //APawn* MyPawn = UGameplayStatics::GetPlayerPawn(this, 0);
@@ -46,10 +46,10 @@ void ASAIController::BeginPlay()
 void ASAIController::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
-	AIPerceptionComp->OnTargetPerceptionUpdated.AddDynamic(this, &ASAIController::OnPerceptionUpdated);
+	//AIPerceptionComp->OnTargetPerceptionUpdated.AddDynamic(this, &ASAIController::OLD_OnPerceptionUpdated);
 }
 
-void ASAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result)
+/*void ASAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result)
 {
     Super::OnMoveCompleted(RequestID, Result);
 
@@ -79,7 +79,7 @@ void ASAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollowin
     }
 
     
-}
+}*/
 
 FGenericTeamId ASAIController::GetGenericTeamId() const
 {
@@ -122,7 +122,7 @@ void ASAIController::ReportDamage(AActor* InstigatorActor, float Delta, FVector 
         return;
 
     //cancel this timer if we see them
-    GetWorld()->GetTimerManager().ClearTimer(ForgetTimerHandle);
+    //GetWorld()->GetTimerManager().ClearTimer(ForgetTimerHandle);
 
     AActor* PotentialTarget = GetTargetActor();
     // Ignore if target already set
@@ -150,126 +150,26 @@ void ASAIController::ReportDamage(AActor* InstigatorActor, float Delta, FVector 
     }
 }
 
+/// <summary>
+/// 
+/// </summary>
+/// <param name="NewTarget"></param>
 void ASAIController::SetTargetActor(AActor* NewTarget)
 {
     //cancel this timer if we see them
-    GetWorld()->GetTimerManager().ClearTimer(ForgetTimerHandle);
+   /* GetWorld()->GetTimerManager().ClearTimer(ForgetTimerHandle);
 
-    GetBlackboardComponent()->SetValueAsObject("TargetActor", NewTarget);
+	GetBlackboardComponent()->SetValueAsObject("TargetActor", NewTarget);
 
-    FVector locationToUpdate = FVector::Zero();
-    if(NewTarget)
-        locationToUpdate = NewTarget->GetActorLocation();
+	FVector locationToUpdate = FVector::Zero();
+	if(NewTarget)
+		locationToUpdate = NewTarget->GetActorLocation();
 
-    GetBlackboardComponent()->SetValueAsVector("LastKnownLocation", locationToUpdate);
+	GetBlackboardComponent()->SetValueAsVector("LastKnownLocation", locationToUpdate);*/
+    if(ensure(NewTarget))
+	    TargetActor = NewTarget;
 
     //SeenPawn = nullptr;
-}
-
-/// <summary>
-/// When the perception is updated
-/// </summary>
-/// <param name="Actor"></param>
-/// <param name="Stimulus"></param>
-void ASAIController::OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
-{
-	//only react to sight events
-	//this may be scuffed
-    //is a switch statement to annoying to implement instead?
-	if (Stimulus.Type == UAISense_Sight::GetSenseID<UAISense_Sight>())
-	{
-		HandleSightSense(Actor, Stimulus);
-	}
-
-    /*if (Stimulus.Type == UAISense_Damage::GetSenseID<UAISense_Damage>())
-    {
-        HandleDamageSense(Actor, Stimulus);
-    }*/
-
-    if (Stimulus.Type == UAISense_Hearing::GetSenseID<UAISense_Hearing>())
-    {
-        HandleHearingSense(Actor, Stimulus);
-    }
-}
-
-/// <summary>
-/// Specific Sight sense behaviors
-/// </summary>
-/// <param name="Actor"></param>
-/// <param name="Stimulus"></param>
-void ASAIController::HandleSightSense(AActor* InstigatorActor, FAIStimulus Stimulus)
-{
-    APawn* SeenPawn = Cast<APawn>(InstigatorActor);
-    if(!SeenPawn)
-        return;
-    
-    //returns true if most recent perception update was a positive detection
-    //returns false if most recent was lost of detection
-    if (Stimulus.WasSuccessfullySensed()) {
-        
-        if (!IsValidHostileTarget(InstigatorActor))
-            return;
-
-        // Ignore if target already set
-        if (GetTargetActor() != SeenPawn)
-        {
-
-            FTimerDelegate TargAcqDelegate;
-            TargAcqDelegate.BindUFunction(this, "SetTargetActor", SeenPawn);
-            //TODO: Make this more configured maybe off difficulty?
-            float RandTimeDelay = FMath::RandRange(0.25f, 1.f);
-
-            GetWorld()->GetTimerManager().SetTimer(
-                DelayEngagementTimerHandle,
-                TargAcqDelegate,
-                RandTimeDelay,
-                false
-            );
-            //SetTargetActor(SeenPawn);
-
-            //Debug code
-            //DrawDebugString(GetWorld(), GetActorLocation(), "PlayerSpotted", nullptr, FColor::White, 4.0f, true);
-            //add a draw debug string at the location of the actor so that we have something that shows where the player was spotted
-
-            //make this call from AICharacter
-            ASAICharacter* AIChar = Cast<ASAICharacter>(GetPawn());
-            if (AIChar)
-            {
-                AIChar->MulticastPawnSeenFeedback();
-            }
-        }
-    }
-    else {
-        AActor* Target = GetTargetActor();
-        bool IsRepositioning = GetBlackboardComponent()->GetValueAsBool("IsRepositioningEngagement");
-        //a present target action is now lost, check if we were not repositioning
-        if (Target != nullptr && Target == SeenPawn &&
-        !IsRepositioning)
-        {
-            //we weren't repositioning, start timer
-            StartForgetTimer(Stimulus);
-        }
-    }
-}
-
-/// <summary>
-/// if we hear something, investigate it
-/// </summary>
-/// <param name="Actor"></param>
-/// <param name="Stimulus"></param>
-void ASAIController::HandleHearingSense(AActor* Actor, FAIStimulus Stimulus)
-{
-    APawn* HeardPawn = Cast<APawn>(Actor);
-    if (!HeardPawn)
-        return;
-
-    //if we already have the target, don't need to update?
-   /* if (GetTargetActor() == HeardPawn)
-	{
-		return;
-	}*/
-
-     GetBlackboardComponent()->SetValueAsVector("LastKnownLocation", Stimulus.StimulusLocation);
 }
 
 /// <summary>
@@ -374,12 +274,12 @@ void ASAIController::StartForgetTimer(FAIStimulus Stimulus)
     FTimerDelegate ForgetDelegate;
     ForgetDelegate.BindUFunction(this, "ForgetTargetActor", Stimulus);
 
-    GetWorld()->GetTimerManager().SetTimer(
-        ForgetTimerHandle,
-        ForgetDelegate,
-        ForgetSightTargetTime,
-        false
-    );
+	/* GetWorld()->GetTimerManager().SetTimer(
+		 ForgetTimerHandle,
+		 ForgetDelegate,
+		 ForgetSightTargetTime,
+		 false
+	 );*/
 }
 
 /// <summary>
@@ -392,8 +292,8 @@ void ASAIController::ForgetTargetActor(FAIStimulus Stimulus)
     SetTargetActor(nullptr);
 
     //can investigate players last location
-    GetBlackboardComponent()->SetValueAsBool("InvestigatedForPlayer", false);
-    GetBlackboardComponent()->SetValueAsVector("LastKnownLocation", Stimulus.StimulusLocation);
+    //GetBlackboardComponent()->SetValueAsBool("InvestigatedForPlayer", false);
+    //GetBlackboardComponent()->SetValueAsVector("LastKnownLocation", Stimulus.StimulusLocation);
 
 }
 

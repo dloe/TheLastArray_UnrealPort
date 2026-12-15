@@ -1,11 +1,12 @@
-// Copyright (c) 2026 Dylan. Personal Game Project. \nThis code is provided as-is for development and experimentation.\nUnauthorized use, distribution, or modification is not permitted.
+// Copyright (c) 2026 Dylan. Personal Game Project. 
+// This code is provided as-is for development and experimentation.
+// Unauthorized use, distribution, or modification is not permitted.
 
 
 #include "AI/StateTree/FStateTreeTask_WAttackRanged.h"
 #include "AIController.h"
 #include "GameFramework/Character.h"
 #include <ActionRougeLike/Public/Attributes/SAttributeComponent.h>
-#include "AI/SAICharacter.h"
 #include "../../../Public/AI/SAIController.h"
 
 
@@ -13,12 +14,11 @@ EStateTreeRunStatus FSTT_RangedAttackTask::EnterState(FStateTreeExecutionContext
 {
     const FST_WeaponAttackInstanceData& Data = Context.GetInstanceData(*this);
 
-    if (ensure(Data.TargetActor))
+    if (ensure(Data.TargetActor) && ensure(Data.AIController))
     {
-        if (ASAIController* AIController = Cast<ASAIController>(Context.GetOwner()))
+		// get to SAICharacter and run primary attack
+        if (ASAIController* AIController = Cast<ASAIController>(Data.AIController))
         {
-            // get to SAICharacter and run primary attack
-
             // is this to run concurrently?
 			if (ensure(AIController))
 			{
@@ -55,11 +55,7 @@ EStateTreeRunStatus FSTT_RangedAttackTask::EnterState(FStateTreeExecutionContext
 					return EStateTreeRunStatus::Failed;
 				}
 
-				//TODO: animation?
-				//TODO: Pass in target actor in here
-				//query for target actor
-				AIController->TargetActor = TargetActor;
-				return AIChar->PrimaryAttack() ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;;
+				return AIChar->PrimaryAttack(TargetActor) ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;;
 
 
 				//Move this to FirearmWeapon attack
@@ -86,6 +82,11 @@ EStateTreeRunStatus FSTT_RangedAttackTask::EnterState(FStateTreeExecutionContext
 			}
 
         }
+		else {
+			UE_LOG(LogTemp, Warning,
+				TEXT("AttackRangedTask: Controller is NULL for AI %s"),
+				*GetNameSafe(Context.GetOwner()));
+		}
     }
     else {
         UE_LOG(LogTemp, Warning,

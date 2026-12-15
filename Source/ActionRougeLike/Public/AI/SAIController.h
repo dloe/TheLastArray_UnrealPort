@@ -14,6 +14,7 @@
 #include "Widgets/SWorldUserWidget.h"
 #include "SAICharacter.h"
 #include "EFactionTypes.h"
+#include "MetaxisAIController.h"
 #include "SAIController.generated.h"
 
 //forward declare this
@@ -24,7 +25,7 @@ class ASAICharacter;
  * 
  */
 UCLASS()
-class ACTIONROUGELIKE_API ASAIController : public AAIController
+class ACTIONROUGELIKE_API ASAIController : public AMetaxisAIController
 {
 	GENERATED_BODY()
 
@@ -71,20 +72,12 @@ protected:
 	// -------- Protected Variables -------
 	// ---------------------------------
 
-	UPROPERTY(EditDefaultsOnly, Category = "AI")
-	UBehaviorTree* BehaviorTree;
-
-	FTimerHandle ForgetTimerHandle;
-	FTimerHandle DelayEngagementTimerHandle;
-
-	/*UPROPERTY()
-	APawn* SeenPawn;*/
 
 	// ---------------------------------
 	// -------- Helper Functions -------
 	// ---------------------------------
 
-	virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
+	//virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
 
 	virtual void BeginPlay() override;
 
@@ -92,15 +85,6 @@ protected:
 
 	UFUNCTION(BlueprintCallable, Category = "AI")
 	AActor* GetTargetActor() const;
-
-	UFUNCTION()
-	void OnPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
-
-	UFUNCTION()
-	void HandleSightSense(AActor* Actor, FAIStimulus Stimulus);
-
-	UFUNCTION()
-	void HandleHearingSense(AActor* Actor, FAIStimulus Stimulus);
 
 	UFUNCTION()
 	bool IsValidHostileTarget(AActor* Actor);
