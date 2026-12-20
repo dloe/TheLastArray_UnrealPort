@@ -13,9 +13,17 @@
 
 class USBaseWeapon;
 /**
- * 
+ Blueprintable: Create Blueprint subclasses of UInventorySlot
+ EditInlineNew: Instances of this class to be created directly in another object's Details panel
+ DefaultToInstanced: Makes properties referencing this class default to instanced references
+
+ Configured to support creating and editing instances directly inside BP editor.
+
+ Note: not spawning three actors into the world. Configuring instanced UObject data associated with 
+ inventory component. UE still creates UObject instances internally. They just aren't world 
+ actors being spawned with SpawnActor
  */
- UCLASS(Blueprintable, DefaultToInstanced)
+ UCLASS(BlueprintType, Blueprintable, DefaultToInstanced, EditInlineNew)
 class ACTIONROUGELIKE_API UInventorySlot : public UObject
 {
 
@@ -45,13 +53,15 @@ public:
 	// -------- Public Variables -------
 	// ---------------------------------
 	
+
 	//item class stores here
 	//gets set to null initially
 	//all slots need to be present, but they don't all have to have stuff in there
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	UItemBase* ItemData;
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadWrite)
+	TObjectPtr <UItemBase> ItemData;
 
 	//TBD what else
+	//TODO: is this needed? UItembase should have these props?
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	bool IsWeapon;
 

@@ -112,25 +112,29 @@ void USBaseWeapon::PerformReload(AActor* Instigator, USAction_WeaponReload* Owni
 /// Ideally the ai should be able to play the attack montage as well. Make sure this works
 /// </summary>
 /// <param name="Instigator"></param>
-void USBaseWeapon::PlayAnimation(AActor* Instigator, UAnimMontage* AnimToPlay)
+bool USBaseWeapon::PlayAnimation(AActor* Instigator, UAnimMontage* AnimToPlay)
 {
 	ACharacter* InstigatorCharacter = Cast< ACharacter>(Instigator);
 	if(!InstigatorCharacter) //not character?
-		return;
+	{ 
+		UE_LOG(LogTemp, Warning, TEXT("Not Character Instigator. Instigator issue... [Class: %s]"), *GetNameSafe(Instigator));
+		return false;
+	}
 
 	UAnimInstance* AnimInstance = InstigatorCharacter->GetMesh()->GetAnimInstance();
 	if (!AnimInstance)
 	{
 		UE_LOG(LogTemp, Error, TEXT("Cant get animinstance. Instigator issue... [Class: %s]"), *GetNameSafe(Instigator));
-		return;
+		return false;
 	}
 	if (!AnimToPlay)
 	{
 		UE_LOG(LogTemp, Error, TEXT("No AnimToPlay for action. Possible Instigator issue... [Class: %s]"), *GetNameSafe(Instigator));
-		return;
+		return false;
 	}
 
 	InstigatorCharacter->PlayAnimMontage(AnimToPlay);
+	return true;
 }
 
 /// <summary>

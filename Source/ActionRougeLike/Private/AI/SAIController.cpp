@@ -94,7 +94,7 @@ FGenericTeamId ASAIController::GetGenericTeamId() const
 /// <returns></returns>
 AActor* ASAIController::GetTargetActor() const
 {
-    return Cast<AActor>(GetBlackboardComponent()->GetValueAsObject("TargetActor"));
+    return TargetActor;
 }
 
 /// <summary>

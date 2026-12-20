@@ -78,8 +78,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Inventory")
 	int BaseInventorySize = 6;
 
-	UPROPERTY(EditAnywhere, Category = "Inventory")
-	TArray<UInventorySlot*> Inventory;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Instanced, Category = "Inventory")
+	TArray<TObjectPtr<UInventorySlot>> Inventory;
 
 	/// <summary>
 	/// Count hotbar as inventory extension btw

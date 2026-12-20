@@ -40,7 +40,6 @@ void USBaseInventoryComponent::SwapInventorySlots(int IndexA, int IndexB)
 	ensure(IndexA < Inventory.Num() && IndexA >= 0);
 	ensure(IndexB < Inventory.Num() && IndexB >= 0);
 	UInventorySlot* tempCopy = Inventory[IndexA];
-	//ensure(!tempCopy->isEmptySlot()); //might not need this check
 
 	Inventory[IndexA] = Inventory[IndexB];
 	Inventory[IndexB] = tempCopy;

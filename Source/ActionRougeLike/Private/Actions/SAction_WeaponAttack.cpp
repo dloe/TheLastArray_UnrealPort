@@ -145,6 +145,18 @@ void USAction_WeaponAttack::AttackDelay_Elasped(AActor* Instigator)
 		UE_LOG(LogTemp, Error, TEXT("WeaponAttackAction: No ASAICharacter found... [Class: %s]"), *GetNameSafe(Instigator));
 	}
 
+/*	UE_LOG(LogTemp, Warning,
+		TEXT("Weapon Class: %s"),
+		*CurrentEquippedWeapon->GetClass()->GetName()
+	);
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("Is Firearm: %s"),
+		CurrentEquippedWeapon->IsA<USFirearmWeapon>()
+		? TEXT("TRUE")
+		: TEXT("FALSE")
+	);*/
+
 	CurrentEquippedWeapon->PerformAttack(Instigator, AimPoint, this);
 	
 

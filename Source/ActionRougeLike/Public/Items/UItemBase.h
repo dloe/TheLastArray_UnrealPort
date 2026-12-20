@@ -45,7 +45,7 @@ enum class EHoldsterType : uint8 {
  * Base Parent item class
  * 
  */
-UCLASS(Blueprintable, BlueprintType, DefaultToInstanced)
+UCLASS(Blueprintable, BlueprintType, EditInlineNew, DefaultToInstanced)
 class ACTIONROUGELIKE_API UItemBase : public UObject
 {
 	GENERATED_BODY()

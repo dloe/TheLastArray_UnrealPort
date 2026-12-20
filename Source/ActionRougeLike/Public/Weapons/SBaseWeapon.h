@@ -134,7 +134,7 @@ protected:
 	// ---------------------------------
 
 	UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	void PlayAnimation(AActor* Instigator, UAnimMontage* AnimToPlay);
+	bool PlayAnimation(AActor* Instigator, UAnimMontage* AnimToPlay);
 
 
 	// ---------------------------------

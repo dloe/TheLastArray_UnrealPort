@@ -34,9 +34,38 @@ ASAICharacter::ASAICharacter()
 
     GetMesh()->SetGenerateOverlapEvents(true);
 
+	//TODO: make this data driven and have properties for different types of enemies saved in datatables via editor
     CreditsOnKill = 20;
     TimeToHitParameterName = "TimeToHit";
     DeathReward = 10;
+
+}
+
+void ASAICharacter::BeginPlay()
+{
+    Super::BeginPlay();
+
+    // Immediately check for any mis-assignments when beginplay (would be harder to check in the state tree)
+    TArray<FString> Errors;
+    if (!EnemyStatInfo.Validate(Errors))
+    {
+        for (const FString& Error : Errors)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("[%s] %s"), *GetName(), *Error); //*GetNameSafe(this)
+        }
+    }
+
+    //load inventory and current weapon
+    //check inventory
+    if (!InventoryComponent)
+    {
+        UE_LOG(LogTemp, Error, TEXT("[%s] AI character is missing its inventory component."), *GetName());
+    }
+    else if (!InventoryComponent->GetCurrentWeaponInfo())
+    {
+        UE_LOG(LogTemp, Error, TEXT("[%s] AI character has no equipped weapon. Configure its inventory."), *GetName());
+    }
+
 }
 
 /// <summary>
@@ -64,61 +93,26 @@ bool ASAICharacter::PrimaryAttack(AActor* TargetActor = nullptr)
 	}
 
     bool result = true;
+	USBaseWeapon* CurrentWeapon = InventoryComponent->GetCurrentWeaponInfo();
+	if (!CurrentWeapon)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PrimaryAttack: CurrentWeapon is NULL for AI %s"), *GetNameSafe(this));
+		return false;
+	}
+
     if (CurrentWeapon->CanAttackWithWeapon())
     {
-        ActionComp->StartActionByName(this, "WeaponAttack");
+        return ActionComp->StartActionByName(this, "WeaponAttack");
     }
-    else {
-        // else reload if we can reload
-        if (CurrentWeapon->CanBeReloaded())
-        {
-            ActionComp->StartActionByName(this, "WeaponReload");
-        }
-        else {                                                             // else we got no ammo boi
-            UE_LOG(LogTemp, Log, TEXT("Out of ammo!"));                    // give feedback to player that weapon cant be used
-            result = false;
-        }
-    }
-    return result;
-}
 
-void ASAICharacter::BeginPlay()
-{
-    Super::BeginPlay();
-
-    // Immediately check for any mis-assignments when beginplay (would be harder to check in the state tree)
-    TArray<FString> Errors;
-    if (!EnemyStatInfo.Validate(Errors))
+    if (CurrentWeapon->CanBeReloaded())
     {
-        for (const FString& Error : Errors)
-        {
-            UE_LOG(LogTemp, Warning, TEXT("[%s] %s"), *GetName(), *Error); //*GetNameSafe(this)
-        }
+        return ActionComp->StartActionByName(this, "WeaponReload");
     }
 
-    //load inventory and current weapon
-
-    
-    ASAIController* AIC = Cast<ASAIController>(GetController());
-    if (AIC) {
-        // # @OBSOLETE: moving away from BB and BT to ST
-
-        //don't even need to null check this since we know for a fact this is valid. Cannot be null
-/*        AIC->GetBlackboardComponent()->SetValueAsFloat("RotateInPlaceSpeed", RotationSpeed);
-        AIC->AffiliateTeamAIC = AffiliateTeam;
-
-        //set current weapon stats
-        //CurrentWeapon = InventoryComponent->GetCurrentWeaponInfo();
-
-        //use for accuracy
-        AIC->GetBlackboardComponent()->SetValueAsFloat("MaxBulletSpread", MaxBulletSpread);
-        AIC->GetBlackboardComponent()->SetValueAsFloat("AttackRange", AttackRange);
-        AIC->GetBlackboardComponent()->SetValueAsFloat("ShootDelay", ShootDelay);
-        AIC->GetBlackboardComponent()->SetValueAsFloat("DistanceToPlayerQueryDistanceMin", ShootDelay); */
-
-    }
-
-
+    // give feedback to player that weapon cant be used
+    UE_LOG(LogTemp, Log, TEXT("[%s] Cannot attack: weapon is out of ammo."), *GetName());
+    return false;
 }
 
 void ASAICharacter::PostInitializeComponents()
@@ -155,6 +149,26 @@ void ASAICharacter::CheckForErrors()
                         *GetName(),//*GetNameSafe(this),
                         *Error))));
         }
+    }
+
+    //ensure inventory is properly setup
+    if (!InventoryComponent)
+    {
+        const FString Message = FString::Printf(
+            TEXT("[%s] AI character is missing its inventory component."),
+            *GetName());
+
+        FMessageLog("MapCheck").Warning()->AddToken(
+            FTextToken::Create(FText::FromString(Message)));
+    }
+    else if (!InventoryComponent->GetCurrentWeaponInfo()) //need to make sure enemy has a weapon to use TODO: maybe this isnt required in the future?
+    {
+        const FString Message = FString::Printf(
+            TEXT("[%s] AI character has no equipped weapon. Configure its inventory."),
+            *GetName());
+
+        FMessageLog("MapCheck").Warning()->AddToken(
+            FTextToken::Create(FText::FromString(Message)));
     }
 }
 #endif

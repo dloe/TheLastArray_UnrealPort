@@ -22,7 +22,7 @@ EStateTreeRunStatus FSTT_RangedAttackTask::EnterState(FStateTreeExecutionContext
             // is this to run concurrently?
 			if (ensure(AIController))
 			{
-				ACharacter* MyPawn = Cast<ACharacter>(AIController->GetPawn());
+  				ACharacter* MyPawn = Cast<ACharacter>(AIController->GetPawn());
 				if (MyPawn == nullptr)
 				{
 					return EStateTreeRunStatus::Failed;

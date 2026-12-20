@@ -79,6 +79,8 @@ protected:
 
 	virtual void PostInitializeComponents() override;
 
+	virtual void BeginPlay() override;
+
 public:	
 	// Sets default values for this actor's properties
 	ASProjectileBase();

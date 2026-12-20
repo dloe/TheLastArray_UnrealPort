@@ -95,7 +95,6 @@ public:
 	bool PrimaryAttack(AActor* TargetActor);
 
 
-
 protected:
 	
 	// ---------------------------------
@@ -122,9 +121,6 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	USActionComponent* ActionComp;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
-	USBaseWeapon* CurrentWeapon;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Components")
 	float DeathReward;

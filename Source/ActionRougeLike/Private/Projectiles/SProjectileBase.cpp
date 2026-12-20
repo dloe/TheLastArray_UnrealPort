@@ -78,6 +78,17 @@ void ASProjectileBase::PostInitializeComponents()
 	SphereComp->OnComponentHit.AddDynamic(this, &ASProjectileBase::OnActorHit);
 }
 
+void ASProjectileBase::BeginPlay()
+{
+	Super::BeginPlay();
 
-
+	// might be useful? maybe n
+	if (APawn* Shooter = GetInstigator())
+	{
+		SphereComp->IgnoreActorWhenMoving(
+			Shooter,
+			true
+		);
+	}
+}
 

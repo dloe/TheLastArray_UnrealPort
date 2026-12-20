@@ -10,6 +10,9 @@
 
 /**
  * 
+ * 
+ * 
+ * 
  */
 UCLASS()
 class ACTIONROUGELIKE_API USFirearmWeapon : public USBaseWeapon
@@ -26,7 +29,7 @@ public:
 
 	virtual void PerformReloadStats();
 
-	virtual bool PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction);
+	virtual bool PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction) override;
 
 	virtual void PerformReload(AActor* Instigator, USAction_WeaponReload* OwningReloadAction);
 
@@ -67,6 +70,11 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon Properties")
 	float MaxBulletSpread;
 
+	UPROPERTY(EditDefaultsOnly, Category = "DEBUG")
+	bool DebugMeshSwap;
+
+	
+
 protected:
 
 	// ---------------------------------
@@ -79,13 +87,20 @@ protected:
 	//void PlayAttackAnimation(AActor* Instigator);
 
 	UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	void SpawnCasing(AActor* Instigator);
+	bool SpawnCasing(AActor* Instigator);
 
 	UFUNCTION(BlueprintCallable, Category = "Attack Behavior")
-	void PlayMuzzleFx(AActor* Instigator);
+	bool PlayMuzzleFx(AActor* Instigator);
+
+	UFUNCTION(BlueprintCallable, Category = "Weapon")
+	bool GetMuzzleTransform(FTransform& OutTransform) const;
 
 	// ---------------------------------
 	// -- Internal state / variables --
 	// ---------------------------------
+	
+	// The component containing the muzzle socket.
+	UPROPERTY(EditAnywhere, Transient, Category = "Weapon Attack Properties")
+	TObjectPtr<UMeshComponent> WeaponMesh = nullptr;
 
 };

@@ -7,9 +7,18 @@
 #include "Kismet/GameplayStatics.h"
 #include "Player/SCharacter.h"
 
+/// <summary>
+/// Can the firearm be reloaded?
+/// </summary>
+/// <returns>Status of if weapon can be reloaded.</returns>
 bool USFirearmWeapon::CanBeReloaded()
 {
-	return (CurrentMagazineSize < StandardMagazineSized && TotalAmmoReserves > StandardMagazineSized);
+	// magazine is not full
+	const bool bMagazineNotFull = CurrentMagazineSize < StandardMagazineSized;
+	// can allow a value of -1 for total ammo (AI does that)
+	const bool bHasAmmo = TotalAmmoReserves > 0 || TotalAmmoReserves == -1;
+
+	return bMagazineNotFull && bHasAmmo;
 }
 
 void USFirearmWeapon::PerformReloadStats()
@@ -25,17 +34,45 @@ void USFirearmWeapon::PerformReloadStats()
 	}
 }
 
+/// <summary>
+/// Execute attack behavior to physically attack. Broken down into 4 behaviors: animation, spawning of projectile, 
+/// cast effect and fx from weapon muzzle
+/// </summary>
+/// <param name="Instigator">Instigator Actor</param>
+/// <param name="AimPoint">Direction to fire projectile</param>
+/// <param name="OwningAttackAction">Owning attack</param>
+/// <returns></returns>
 bool USFirearmWeapon::PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction)
 {
-	bool successfulAttack = false;
+	//for now until we separate the AI weapon mesh:
+	//TODO: This needs to be removed and stuck with GetItemStaticMesh. AI plans to be reworked to have an actual enemy mesh to use with interchangeable weapons,
+	// so this is a temporary solution to get the AI to fire projectiles from the correct location
+	if (!DebugMeshSwap)
+	{
+		//use weapons projectiles name instead of 'muzzle'
+		WeaponMesh = GetItemStaticMesh();
+	}
+	else
+	{
+		//for now need to grab entire AI mesh where the weapon seems to be
+		WeaponMesh = Cast<ASAICharacter>(Instigator)->GetMesh(); //Cast<UStaticMeshComponent>(Instigator->FindComponentByClass<UStaticMeshComponent>());
+	}
 
-	//TODO: make all functions give return status
-	PlayAnimation(Instigator, AttackAnim);
-	successfulAttack &= SpawnProjectile(Instigator, AimPoint);
-	SpawnCasing(Instigator);
-	PlayMuzzleFx(Instigator);
+	if (!IsValid(WeaponMesh))
+	{
+		UE_LOG(LogTemp, Error, TEXT("GetMuzzleTransform: Invalid weapon mesh. Instigator issue... [Class: %s]"), *GetNameSafe(WeaponMesh));
+	}
 
-	CurrentMagazineSize--;
+	const bool bAnimationPlayed = PlayAnimation(Instigator, AttackAnim);
+	const bool bProjectileSpawned = SpawnProjectile(Instigator, AimPoint);
+	const bool bCasingSpawned = SpawnCasing(Instigator);
+	const bool bMuzzleFxPlayed = PlayMuzzleFx(Instigator);
+
+	if (bProjectileSpawned)
+	{
+		CurrentMagazineSize--;
+	}
+	
 
 	if (Instigator->HasAuthority()) {
 		FTimerHandle TimerHandle_AttackAnimDelay;
@@ -46,7 +83,9 @@ bool USFirearmWeapon::PerformAttack(AActor* Instigator, const FVector& AimPoint,
 	else {
 		UE_LOG(LogTemp, Warning, TEXT("PerformAttack: Instigator doesnt have authority. Instigator issue... [Class: %s]"), *GetNameSafe(Instigator));
 	}
-	return successfulAttack;
+
+	// TODO: Success should be all 4 not just bProjectileSpawned
+	return bProjectileSpawned;
 }
 
 /// <summary>
@@ -97,14 +136,17 @@ bool USFirearmWeapon::CanAttackWithWeapon()
 bool USFirearmWeapon::SpawnProjectile(AActor* Instigator, const FVector& AimPoint)
 {
 	bool status = false;
-	//use weapons projectiles name instead of 'muzzle'
-	UStaticMeshComponent* WeaponMesh = GetItemStaticMesh();
-	if (!WeaponMesh || !WeaponProjectile)
+
+	
+	
+	FTransform MuzzleTransform;
+	
+	if (!WeaponMesh || !WeaponProjectile || !GetMuzzleTransform(MuzzleTransform))
 	{
 		return status;
 	}
 
-	const FVector MuzzleLocation = WeaponMesh->GetSocketLocation(WeaponMuzzleSocketName);
+	const FVector MuzzleLocation = MuzzleTransform.GetLocation(); //WeaponMesh->GetSocketLocation(WeaponMuzzleSocketName);
 
 	//EPSCPoolMethod PoolingMethod; //defaults to none
 	//attach location can be KeepWorldPosition or KeepRelativeOffset
@@ -131,6 +173,7 @@ bool USFirearmWeapon::SpawnProjectile(AActor* Instigator, const FVector& AimPoin
 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	SpawnParams.Owner = Instigator;
 	APawn* PawnInstigator = Cast<APawn>(Instigator);
 	SpawnParams.Instigator = PawnInstigator;
 
@@ -157,6 +200,8 @@ bool USFirearmWeapon::SpawnProjectile(AActor* Instigator, const FVector& AimPoin
 	//replaced GetControlRotation with our new target rotation
 	AActor* T = GetWorld()->SpawnActor<AActor>(WeaponProjectile, SpawnTM, SpawnParams);
 
+
+
 	if (PawnInstigator) {
 		PawnInstigator->MakeNoise(
 			Loudness,
@@ -170,12 +215,34 @@ bool USFirearmWeapon::SpawnProjectile(AActor* Instigator, const FVector& AimPoin
 	return true;
 }
 
-void USFirearmWeapon::SpawnCasing(AActor* Instigator)
+/// <summary>
+/// Spawns and ejects a bullet casing from the weapon.
+/// 
+/// Retrieves the casing spawn location and rotation from the "BulletEject" socket,
+/// spawns the casing actor, and applies impulse force to simulate realistic ejection.
+/// </summary>
+/// <param name="Instigator">The actor that fired the weapon</param>
+bool USFirearmWeapon::SpawnCasing(AActor* Instigator)
 {
-	UStaticMeshComponent* EquipedWeaponStaticMesh = GetItemStaticMesh();
-	const FVector CastingLocation = EquipedWeaponStaticMesh->GetSocketLocation("BulletEject");
-	const FRotator CastingRotation = EquipedWeaponStaticMesh->GetSocketRotation("BulletEject");
-	const FTransform SpawnTM = FTransform(CastingLocation);
+	//same delema as before with weapon static mesh
+	//UStaticMeshComponent* EquipedWeaponStaticMesh = GetItemStaticMesh();
+
+	if (!IsValid(WeaponMesh) || !WeaponMesh->DoesSocketExist(TEXT("BulletEject")))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SpawnCasing: Missing weapon mesh or BulletEject socket."));
+		return false;
+	}
+
+	if (!EjectedCasingActor || !GetWorld())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SpawnCasing: Missing casing class or world."));
+		return false;
+	}
+
+
+	const FVector CastingLocation = WeaponMesh->GetSocketLocation("BulletEject");
+	const FRotator CastingRotation = WeaponMesh->GetSocketRotation("BulletEject");
+	const FTransform SpawnTM = FTransform(CastingRotation, CastingLocation);
 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -183,22 +250,80 @@ void USFirearmWeapon::SpawnCasing(AActor* Instigator)
 	SpawnParams.Instigator = PawnInstigator;
 
 	AAEjectedBulletCasing* casing = GetWorld()->SpawnActor<AAEjectedBulletCasing>(EjectedCasingActor, SpawnTM, SpawnParams);
+	if (!IsValid(casing) || !IsValid(casing->CasingStaticMesh))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SpawnCasing: Failed to spawn casing or find its mesh."));
+		return false;
+	}
 
 	//eject it in a motion with impulse
 	UStaticMeshComponent* casingSM = casing->CasingStaticMesh;
 	FVector EjectDir = CastingRotation.Vector();
-	casingSM->AddImpulse(EjectDir * casing->EjectionStrength, NAME_None, true);
+	casingSM->AddImpulse(EjectDir * casing->EjectionStrength, 
+		NAME_None, 
+		true);
+
+	return true;
 }
 
-void USFirearmWeapon::PlayMuzzleFx(AActor* Instigator)
+/// <summary>
+/// Plays the muzzle flash/fire effect particle system.
+/// 
+/// Spawns a particle effect at the weapon's muzzle socket. The effect is attached
+/// to the weapon mesh and updates with its transform in real-time.
+/// </summary>
+/// <param name="Instigator">The actor firing the weapon (unused, kept for consistency)</param>
+bool USFirearmWeapon::PlayMuzzleFx(AActor* Instigator)
 {
-	UStaticMeshComponent* EquipedWeaponStaticMesh = GetItemStaticMesh();
-	UGameplayStatics::SpawnEmitterAttached(
+	//UStaticMeshComponent* EquipedWeaponStaticMesh = GetItemStaticMesh();
+	if (!IsValid(WeaponMesh) ||
+		!WeaponMesh->DoesSocketExist(WeaponMuzzleSocketName) ||
+		!IsValid(CastingEffects))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PlayMuzzleFx: Missing weapon mesh, muzzle socket, or effect."));
+		return false;
+	}
+	UParticleSystemComponent* MuzzleEffect = UGameplayStatics::SpawnEmitterAttached(
 		CastingEffects,
-		EquipedWeaponStaticMesh,
+		WeaponMesh,
 		WeaponMuzzleSocketName,
 		FVector::ZeroVector,
 		FRotator::ZeroRotator,
 		EAttachLocation::SnapToTarget
 	);
+
+	//this is clever
+	return IsValid(MuzzleEffect);
+}
+
+/// <summary>
+/// Retrieves the transform (position and rotation) of the weapon's muzzle.
+/// 
+/// Validates the muzzle mesh component and confirms the muzzle socket exists before
+/// retrieving its world space transform. Essential for accurate projectile spawning.
+/// </summary>
+/// <param name="OutTransform">Output parameter receiving the muzzle world transform</param>
+/// <returns>True if muzzle transform was successfully retrieved, false if mesh or socket is invalid</returns>
+bool USFirearmWeapon::GetMuzzleTransform(FTransform& OutTransform) const
+{
+	// IsValid or simple !MuzzleMesh?
+	if (!IsValid(WeaponMesh))
+	{
+		UE_LOG(LogTemp, Error, TEXT("GetMuzzleTransform: Invalid weapon mesh. Instigator issue... [Class: %s]"), *GetNameSafe(WeaponMesh));
+		return false;
+	}
+
+	//could be useful
+	if (!WeaponMesh->DoesSocketExist(WeaponMuzzleSocketName))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("SpawnProjectile: Weapon mesh does not have socket named %s. Instigator issue... [Class: %s]"), *WeaponMuzzleSocketName.ToString(), *GetNameSafe(WeaponMesh));
+		return false;
+	}
+
+	OutTransform = WeaponMesh->GetSocketTransform(
+		WeaponMuzzleSocketName,
+		RTS_World
+	);
+
+	return true;
 }
