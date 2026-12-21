@@ -66,6 +66,11 @@ void ASAICharacter::BeginPlay()
         UE_LOG(LogTemp, Error, TEXT("[%s] AI character has no equipped weapon. Configure its inventory."), *GetName());
     }
 
+    //debug code - will remove
+    OnActorBeginOverlap.AddDynamic(
+        this,
+        &ASAICharacter::DebugProjectileOverlap
+    );
 }
 
 /// <summary>
@@ -77,10 +82,15 @@ FGenericTeamId ASAICharacter::GetGenericTeamId() const
     return FGenericTeamId(static_cast<uint8>(AffiliateTeam));
 }
 
-/// <summary>
-/// AI's attack behavior
+/// /// <summary>
+/// Initiates the AI's primary attack behavior.
+/// 
+/// Attempts to attack using the equipped weapon. If a target is provided, sets it as
+/// the current target for the AI controller. First tries to execute "WeaponAttack" action.
+/// If weapon needs reload, starts "WeaponReload" action instead.
 /// </summary>
-/// <returns>Result of if behavior was successful</returns>
+/// <param name="TargetActor">Optional target to attack; if provided, updates AI controller's target</param>
+/// <returns>True if attack or reload action was successfully started, false otherwise</returns>
 bool ASAICharacter::PrimaryAttack(AActor* TargetActor = nullptr)
 {
 	if (TargetActor)
@@ -113,6 +123,39 @@ bool ASAICharacter::PrimaryAttack(AActor* TargetActor = nullptr)
     // give feedback to player that weapon cant be used
     UE_LOG(LogTemp, Log, TEXT("[%s] Cannot attack: weapon is out of ammo."), *GetName());
     return false;
+}
+
+/// <summary>
+/// Configures projectile collision ignoring after weapon fire.
+/// 
+/// Adds the fired projectile to the AI's capsule component ignore list to prevent
+/// the projectile from colliding with the shooter immediately after firing.
+/// </summary>
+/// <param name="Projectile">The projectile actor to ignore collision with</param>
+void ASAICharacter::AttackProjectileCleanup(AActor* Projectile)
+{
+	UCapsuleComponent* SphereComp = GetCapsuleComponent();
+
+    UE_LOG(LogTemp, Warning,
+        TEXT("AI Char: %s | Instigator: %s | Owner: %s"),
+        *GetName(),
+        *GetNameSafe(Projectile),
+        *GetNameSafe(GetOwner())
+    );
+
+	if (IsValid(Projectile))
+	{
+		// add projectile to be ignored from Actor who shot
+		SphereComp->IgnoreActorWhenMoving(
+            Projectile,
+			true
+		);
+
+		UE_LOG(LogTemp, Warning,
+			TEXT("Projectile configured to ignore: %s"),
+			*GetNameSafe(Projectile)
+		);
+	}
 }
 
 void ASAICharacter::PostInitializeComponents()
@@ -174,12 +217,20 @@ void ASAICharacter::CheckForErrors()
 #endif
 
 /// <summary>
-/// Should it live here or in AIController
+/// Handles health changes for the AI character.
+/// 
+/// Manages damage feedback, UI updates, death sequences, and game mode notifications.
+/// When damage is taken (Delta < 0):
+/// - Reports damage to the AI controller for aggro/targeting purposes
+/// - Spawns/updates a health bar widget
+/// - Applies a hit flash material effect
+/// - On death: triggers ragdoll physics, disables collision/movement, spawns currency rewards,
+///   and notifies the game mode of the enemy kill
 /// </summary>
-/// <param name="InstigatorActor"></param>
-/// <param name="OwningComp"></param>
-/// <param name="NewHealth"></param>
-/// <param name="Delta"></param>
+/// <param name="InstigatorActor">The actor that caused the damage (attacker)</param>
+/// <param name="OwningComp">The attribute component that triggered the change</param>
+/// <param name="NewHealth">Current health value after the change</param>
+/// <param name="Delta">Change in health (negative for damage, positive for healing)</param>
 void ASAICharacter::OnHealthChanged(AActor* InstigatorActor, USAttributeComponent* OwningComp, float NewHealth, float Delta)
 {
     if (Delta < 0.0f)
@@ -272,6 +323,19 @@ void ASAICharacter::OnHealthChanged(AActor* InstigatorActor, USAttributeComponen
     }
 }
 
+/// <summary>
+/// TEST CODE - May remove in future
+/// </summary>
+/// <param name="OverlappedActor"></param>
+/// <param name="OtherActor"></param>
+void ASAICharacter::DebugProjectileOverlap(AActor* OverlappedActor, AActor* OtherActor)
+{
+    UE_LOG(LogTemp, Warning,
+        TEXT("AICharacter OVERLAP | Other: %s | Instigator: %s"),
+        *GetNameSafe(OtherActor),
+        *GetNameSafe(GetInstigator())
+    );
+}
 
 /// <summary>
 /// Enemy spotted widget UI

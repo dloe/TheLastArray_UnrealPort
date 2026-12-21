@@ -6,11 +6,15 @@
 #include "Weapons/USFirearmWeapon.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/SCharacter.h"
+#include "AI/SAICharacter.h"
 
-/// <summary>
-/// Can the firearm be reloaded?
+// <summary>
+/// Determines if the firearm can be reloaded.
+/// 
+/// Checks two conditions: the magazine is not at full capacity AND there is available ammunition.
+/// Supports AI weapons that use -1 for infinite ammo reserves.
 /// </summary>
-/// <returns>Status of if weapon can be reloaded.</returns>
+/// <returns>True if magazine is not full and ammo reserves are available; false otherwise</returns>
 bool USFirearmWeapon::CanBeReloaded()
 {
 	// magazine is not full
@@ -21,6 +25,13 @@ bool USFirearmWeapon::CanBeReloaded()
 	return bMagazineNotFull && bHasAmmo;
 }
 
+/// <summary>
+/// Updates magazine and total ammo reserves based on a reload action.
+/// 
+/// If total ammo reserves exceed the standard magazine size, transfers a full magazine
+/// worth of ammo to the magazine and reduces reserves accordingly. Otherwise, loads
+/// all remaining ammo into the magazine and sets reserves to zero.
+/// </summary>
 void USFirearmWeapon::PerformReloadStats()
 {
 	if (TotalAmmoReserves > StandardMagazineSized)
@@ -35,13 +46,28 @@ void USFirearmWeapon::PerformReloadStats()
 }
 
 /// <summary>
-/// Execute attack behavior to physically attack. Broken down into 4 behaviors: animation, spawning of projectile, 
-/// cast effect and fx from weapon muzzle
+/// Executes the complete attack sequence for firearm discharge.
+/// 
+/// Orchestrates four major attack behaviors in order:
+/// 1. Plays the attack animation on the instigator
+/// 2. Spawns the projectile from the muzzle point with aim adjustment
+/// 3. Spawns and ejects a bullet casing
+/// 4. Plays the muzzle flash/fire particle effect
+/// 
+/// Decrements CurrentMagazineSize only if projectile spawned successfully.
+/// Sets up a timer callback to notify the owning action when animation completes.
+/// Applies weapon spread for AI accuracy simulation.
+/// 
+/// Note: Requires instigator to have network authority. Currently returns success
+/// based only on projectile spawn
+/// 
+/// TODO TEMPORARY: WeaponMesh selection differs between player and AI due to weapon
+/// mesh separation. AI rework planned to use dedicated enemy mesh.
 /// </summary>
-/// <param name="Instigator">Instigator Actor</param>
-/// <param name="AimPoint">Direction to fire projectile</param>
-/// <param name="OwningAttackAction">Owning attack</param>
-/// <returns></returns>
+/// <param name="Instigator">The actor firing the weapon (player or AI character)</param>
+/// <param name="AimPoint">World position to aim the projectile toward</param>
+/// <param name="OwningAttackAction">The attack action to notify when animation completes</param>
+/// <returns>True if projectile spawn succeeded; false otherwise</returns>
 bool USFirearmWeapon::PerformAttack(AActor* Instigator, const FVector& AimPoint, USAction_WeaponAttack* OwningAttackAction)
 {
 	//for now until we separate the AI weapon mesh:
@@ -88,12 +114,17 @@ bool USFirearmWeapon::PerformAttack(AActor* Instigator, const FVector& AimPoint,
 	return bProjectileSpawned;
 }
 
-/// <summary>
-/// Perform reload behavior
-/// run anim, delay and then run
+// <summary>
+/// Initiates the reload animation and schedules the reload completion callback.
+/// 
+/// Plays the reload animation on the instigator and sets up a timer to trigger
+/// the reload delay callback when the animation duration elapses. Automatically
+/// calls PerformReloadStats() through the ReloadDelay_Elasped callback.
+/// 
+/// Note: Requires the instigator to have network authority; will log a warning otherwise.
 /// </summary>
-/// <param name="Instigator"></param>
-/// <param name="OwningReloadAction"></param>
+/// <param name="Instigator">The actor performing the reload (player or AI)</param>
+/// <param name="OwningReloadAction">The reload action that will be notified when animation completes</param>
 void USFirearmWeapon::PerformReload(AActor* Instigator, USAction_WeaponReload* OwningReloadAction)
 {
 	PlayAnimation(Instigator, ReloadAnim);
@@ -112,6 +143,13 @@ void USFirearmWeapon::PerformReload(AActor* Instigator, USAction_WeaponReload* O
 	}
 }
 
+// <summary>
+/// Determines if the weapon can fire based on magazine capacity.
+/// 
+/// Checks if the current magazine has available ammunition and is at or below
+/// the standard magazine size. Returns false if the magazine is empty or exceeds capacity.
+/// </summary>
+/// <returns>True if the weapon has ammunition in the magazine and can fire, false otherwise</returns>
 bool USFirearmWeapon::CanAttackWithWeapon()
 {
 	bool CanFireWeapon = false;
@@ -129,16 +167,26 @@ bool USFirearmWeapon::CanAttackWithWeapon()
 }
 
 /// <summary>
-/// This is Player compatible spawn projectile
+/// Spawns a projectile from the weapon's muzzle toward the target aim point.
+/// 
+/// Handles both player-controlled and AI firing:
+/// - Players: Projectile aims precisely at the target direction
+/// - AI: Projectile aims at target with random spread for less accuracy
+/// 
+/// Retrieves spawn position/rotation from the weapon muzzle socket and applies
+/// appropriate rotation based on instigator type. Triggers weapon sound notifications
+/// for AI sensing systems. AI projectiles are registered for cleanup through
+/// AttackProjectileCleanup().
+/// 
+/// Note to self: Does not validate WeaponMesh or WeaponProjectile; callers must verify.
 /// </summary>
-/// <param name="Instigator"></param>
-/// <param name="AimPoint"></param>
+/// <param name="Instigator">The actor firing the weapon (player or AI)</param>
+/// <param name="AimPoint">World position target for projectile aim direction</param>
+/// <returns>True if projectile spawn succeeded; false if mesh or projectile class invalid</returns>
 bool USFirearmWeapon::SpawnProjectile(AActor* Instigator, const FVector& AimPoint)
 {
 	bool status = false;
 
-	
-	
 	FTransform MuzzleTransform;
 	
 	if (!WeaponMesh || !WeaponProjectile || !GetMuzzleTransform(MuzzleTransform))
@@ -198,9 +246,13 @@ bool USFirearmWeapon::SpawnProjectile(AActor* Instigator, const FVector& AimPoin
 
 	const FTransform SpawnTM = FTransform(ProjRotation, MuzzleLocation);
 	//replaced GetControlRotation with our new target rotation
-	AActor* T = GetWorld()->SpawnActor<AActor>(WeaponProjectile, SpawnTM, SpawnParams);
+	AActor* Projectile = GetWorld()->SpawnActor<AActor>(WeaponProjectile, SpawnTM, SpawnParams);
 
-
+	//assign ignore for projectile
+	if (ASAICharacter* AIChar = Cast<ASAICharacter>(Instigator))
+	{
+		AIChar->AttackProjectileCleanup(Projectile);
+	}
 
 	if (PawnInstigator) {
 		PawnInstigator->MakeNoise(

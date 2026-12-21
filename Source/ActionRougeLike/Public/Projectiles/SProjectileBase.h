@@ -81,6 +81,9 @@ protected:
 
 	virtual void BeginPlay() override;
 
+	UFUNCTION()
+	void CollisionSetup();
+
 public:	
 	// Sets default values for this actor's properties
 	ASProjectileBase();
@@ -97,5 +100,8 @@ public:
 	// ---------------------------------
 	// ------- Public Functions --------
 	// ---------------------------------
+
+
+
 
 };

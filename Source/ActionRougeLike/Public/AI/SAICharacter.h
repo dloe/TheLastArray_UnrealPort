@@ -94,6 +94,9 @@ public:
 	UFUNCTION()
 	bool PrimaryAttack(AActor* TargetActor);
 
+	UFUNCTION()
+	void AttackProjectileCleanup(AActor* Projectile);
+
 
 protected:
 	
@@ -157,4 +160,11 @@ protected:
 
 	UFUNCTION()
 	void OnHealthChanged(AActor* InstigatorActor, USAttributeComponent* OwningComp, float NewHealth, float Delta);
+
+	//test code
+	UFUNCTION()
+	void DebugProjectileOverlap(
+		AActor* OverlappedActor,
+		AActor* OtherActor
+	);
 };

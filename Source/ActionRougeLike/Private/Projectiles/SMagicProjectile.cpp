@@ -38,17 +38,40 @@ void ASMagicProjectile::OnActorOverlap(UPrimitiveComponent* OverlappedComponent,
 	if(OtherActor && OtherActor != GetInstigator())
 	{
 		//static FGameplayTag Tag = FGameplayTag::RequestGameplayTag("Status.Parrying");
-		//UE_LOG(LogTemp, Log, TEXT("OnActorOverlap in projectile"));
+
+/*		DrawDebugSphere(GetWorld(), GetActorLocation(), 100, 12, FColor::White, 1.0f, 0.0f);
+		
+		UE_LOG(LogTemp, Warning,
+			TEXT("PROJECTILE OVERLAP DEBUG:\n"
+				"  Projectile: %s\n"
+				"  OtherActor: %s\n"
+				"  Instigator: %s\n"
+				"  Owner: %s\n"
+				"  Is Instigator: %s\n"
+				"  Is Owner: %s\n"
+				"  Projectile Location: %s\n"
+				"  OtherActor Location: %s"),
+			*GetNameSafe(this),
+			*GetNameSafe(OtherActor),
+			*GetNameSafe(GetInstigator()),
+			*GetNameSafe(GetOwner()),
+			OtherActor == GetInstigator() ? TEXT("TRUE") : TEXT("FALSE"),
+			OtherActor == GetOwner() ? TEXT("TRUE") : TEXT("FALSE"),
+			*GetActorLocation().ToString(),
+			IsValid(OtherActor)
+			? *OtherActor->GetActorLocation().ToString()
+			: TEXT("INVALID")
+		);*/
 
 		USActionComponent* ActionComp = Cast<USActionComponent>(OtherActor->GetComponentByClass(USActionComponent::StaticClass()));
 		//check for is parrying tag
 		if (ActionComp && ActionComp->ActiveGameplayTags.HasTag(ParryTag))
 		{
-			//get movement comp and invert veleocity, this will cause the projectile to be pointed back
+			//get movement comp and invert velocity, this will cause the projectile to be pointed back
 			MoveComp->Velocity = -MoveComp->Velocity;
 
 			//take over ownership so we can fix the get instigator issue while parrying (to avoid skipping the conditional)
-			//we will become the dasmage dealer
+			//we will become the damage dealer
 			SetInstigator(Cast<APawn>(OtherActor));
 			return;
 		}

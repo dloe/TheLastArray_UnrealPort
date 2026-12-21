@@ -41,6 +41,13 @@ ASProjectileBase::ASProjectileBase()
 
 void ASProjectileBase::OnActorHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
+	UE_LOG(LogTemp, Warning,
+		TEXT("Projectile Hit | OtherActor: %s | Instigator: %s | HitComponent: %s"),
+		*GetNameSafe(OtherActor),
+		*GetNameSafe(GetInstigator()),
+		*GetNameSafe(Hit.GetComponent())
+	);
+
 	//if (OtherActor != GetInstigator()) {
 		Explode();
 	//}
@@ -49,6 +56,7 @@ void ASProjectileBase::OnActorHit(UPrimitiveComponent* HitComp, AActor* OtherAct
 //implementation from it being marked as BlueprintNativeEvent
 void ASProjectileBase::Explode_Implementation()
 {
+	//DrawDebugSphere(GetWorld(), GetActorLocation(), 100, 12, FColor::Red, 1.0f, 0.0f);
 	//check to make sure we aren't already being destroyed
 	//adding ensure to see if we counter this situation at all
 	if (ensure(!this->IsActorBeingDestroyed()))//!IsValidChecked(this)) //future me: did we need that ensure here?
@@ -82,12 +90,33 @@ void ASProjectileBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// might be useful? maybe n
-	if (APawn* Shooter = GetInstigator())
+	// might be useful? maybe not
+	CollisionSetup();
+
+}
+
+void ASProjectileBase::CollisionSetup()
+{
+	APawn* Shooter = GetInstigator();
+
+	UE_LOG(LogTemp, Warning,
+		TEXT("Projectile: %s | Instigator: %s | Owner: %s"),
+		*GetName(),
+		*GetNameSafe(Shooter),
+		*GetNameSafe(GetOwner())
+	);
+
+	if (IsValid(Shooter))
 	{
+		// add Actor who shot to be ignored from projectile
 		SphereComp->IgnoreActorWhenMoving(
 			Shooter,
 			true
+		);
+
+		UE_LOG(LogTemp, Warning,
+			TEXT("Projectile configured to ignore: %s"),
+			*GetNameSafe(Shooter)
 		);
 	}
 }
