@@ -19,7 +19,7 @@ class ASCharacter;
 /// <summary>
 /// Base inventory, will be overloaded for player and enemy AI
 /// 
-/// player inventory, handle storing of weapons, loot (goop), base materials and currency
+/// based inventory, handle storing of weapons, loot (goop), base materials and currency
 /// enemy/other player inventory handles general drops on death
 /// maybe apply to item chests?
 /// 
@@ -114,5 +114,5 @@ protected:
 	int InventorySlotsAssigned = 0;
 
 	UPROPERTY(EditAnywhere, Category = "Equipped")
-	UAnimMontage* EquippedIdleAnim;
+	TObjectPtr<UAnimMontage> EquippedIdleAnim;
 };

@@ -114,16 +114,16 @@ protected:
 	TSubclassOf<UUserWidget> EnemySpottedWidgetClass;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	USAttributeComponent* AttributeComponent;
+	TObjectPtr<USAttributeComponent> AttributeComponent;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
-	USBaseInventoryComponent* InventoryComponent;
+	TObjectPtr<USBaseInventoryComponent> InventoryComponent;
 
 	UPROPERTY(VisibleAnywhere, Category = "Effects")
 	FName TimeToHitParameterName;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	USActionComponent* ActionComp;
+	TObjectPtr<USActionComponent> ActionComp;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Components")
 	float DeathReward;

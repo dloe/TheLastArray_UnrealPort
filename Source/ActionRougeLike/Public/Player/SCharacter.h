@@ -16,7 +16,6 @@
 #include "Actions/SActionEffect.h"
 #include "ActorComponents/SPlayerInventoryComponent.h"
 #include "GenericTeamAgentInterface.h"
-#include "AI/SAICharacter.h"
 #include "AI/EFactionTypes.h"
 #include "SCharacter.generated.h"
 
@@ -39,27 +38,27 @@ protected:
 	// ---------------------------------
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	UParticleSystemComponent* EffectSpellCastComp;
+	TObjectPtr<UParticleSystemComponent> EffectSpellCastComp;
 
 	UPROPERTY(VisibleAnywhere)
-	USpringArmComponent* SpringArmComp;
+	TObjectPtr<USpringArmComponent> SpringArmComp;
 	UPROPERTY(VisibleAnywhere)
-	UCameraComponent* CameraComp;
+	TObjectPtr<UCameraComponent> CameraComp;
 
 	//interaction
 	UPROPERTY(VisibleAnywhere)
-	USInteractionActorComponent* InteractiveComp;
+	TObjectPtr<USInteractionActorComponent> InteractiveComp;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	USAttributeComponent* AttributeComponent;
+	TObjectPtr<USAttributeComponent> AttributeComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadonly, Category = "Components")
-	USActionComponent* ActionComp;
+	TObjectPtr<USActionComponent> ActionComp;
 
 	//this is where our weapon inventory should reside
 	//or general inventory? or access to that inventory
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory")
-	USPlayerInventoryComponent* PlayerInventoryComponent;
+	TObjectPtr<USPlayerInventoryComponent> PlayerInventoryComponent;
 
 	//TO DO
 	UPROPERTY(VisibleAnywhere, BlueprintReadonly, Category = "Player")

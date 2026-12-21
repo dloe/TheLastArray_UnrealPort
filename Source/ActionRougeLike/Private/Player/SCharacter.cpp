@@ -38,8 +38,7 @@ ASCharacter::ASCharacter()
 	AttributeComponent = CreateDefaultSubobject<USAttributeComponent>("AttributeComp");
 
 	//todo: may need to have in character cpp script but ideally i only want the attributes to mess with the inventory
-	PlayerInventoryComponent = CreateDefaultSubobject<USPlayerInventoryComponent>("PlayerInventoryComp");
-	//PlayerInventoryComponent->SetPlayerActor(this);
+	PlayerInventoryComponent = CreateDefaultSubobject<USPlayerInventoryComponent>("Player_InventoryComp");
 	PlayerInventoryComponent->ActionComp = ActionComp; //TODO: more proper way to do this later btw
 
 	ActionComp = CreateDefaultSubobject<USActionComponent>("ActionComp");

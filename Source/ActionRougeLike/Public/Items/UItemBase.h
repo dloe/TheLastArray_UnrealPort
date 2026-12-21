@@ -87,7 +87,7 @@ class ACTIONROUGELIKE_API UItemBase : public UObject
 	//only populate when item is spawned cause is in hotbar?
 	//maybe other instances also
 	UPROPERTY(EditAnywhere, Category = "Item Model")
-	AActor* ItemActor;
+	TObjectPtr<AActor> ItemActor;
 
 	//A catch all for every time we have a weapon or equiptable item. where does it spawn on the skeletal mesh
 	UPROPERTY(EditAnywhere, Category = "Effects")
@@ -97,10 +97,10 @@ class ACTIONROUGELIKE_API UItemBase : public UObject
 	EItemType ItemType;
 
 	UPROPERTY(EditAnywhere, Category = "Equip Behavior")
-	UAnimMontage* EquipMont;
+	TObjectPtr<UAnimMontage> EquipMont;
 
 	UPROPERTY(EditAnywhere, Category = "Equip Behavior")
-	UAnimMontage* DeEquipMont;
+	TObjectPtr<UAnimMontage> DeEquipMont;
 
 	//will need logic to set up which available holster we can keep it in
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Properties")

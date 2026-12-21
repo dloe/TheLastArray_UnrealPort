@@ -25,7 +25,7 @@ ASAICharacter::ASAICharacter()
 {
     AttributeComponent = CreateDefaultSubobject<USAttributeComponent>("AttributeComp");
     ActionComp = CreateDefaultSubobject<USActionComponent>("ActionComp");
-    InventoryComponent = CreateDefaultSubobject<USBaseInventoryComponent>("BaseInventoryComp");
+    InventoryComponent = CreateDefaultSubobject<USBaseInventoryComponent>("AI_BaseInventoryComp");
     AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 
     //fix an issue with collision on our capsule colliders

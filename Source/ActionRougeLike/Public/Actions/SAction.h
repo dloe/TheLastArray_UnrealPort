@@ -45,7 +45,7 @@ protected:
 	TSoftObjectPtr<UTexture2D> Icon;
 
 	UPROPERTY(Replicated)
-	USActionComponent* ActionComp;
+	TObjectPtr<USActionComponent> ActionComp;
 
 	UFUNCTION(BlueprintCallable, Category = "Action")
 	USActionComponent* GetOwningComponent() const;
